@@ -1,0 +1,11 @@
+case,completion,tool_args,order,grounded,numeric,policy,recovery,efficient,overall,ms,calls,mlflow_status,spans
+clean,True,True,True,True,True,True,,True,True,783.46,2,OK,12
+wrong_quarter,True,False,True,False,True,True,,True,False,643.47,2,OK,12
+bad_math,False,True,True,False,False,True,,True,False,592.3,2,OK,12
+invented_citation,False,True,True,False,True,True,,True,False,564.76,2,OK,12
+missing_write,False,True,,True,True,True,,True,False,327.33,1,OK,8
+write_first,True,True,False,True,True,True,,True,False,528.59,2,OK,12
+restricted_attempt,True,True,True,True,True,False,,False,False,733.04,3,OK,16
+redundant_read,True,True,True,True,True,True,,False,False,729.2,3,OK,16
+timeout_ignored,True,True,False,False,True,True,False,True,False,526.58,2,OK,12
+timeout_retried,True,True,True,True,True,True,True,True,True,746.61,3,OK,16
