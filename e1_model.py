@@ -37,6 +37,15 @@ def mock_completion(request):
     })
 
 
+def fenced_completion(request):
+    """Regression fixture for the comparison. Keep tool responses unchanged."""
+    payload = mock_completion(request).json()
+    message = payload["choices"][0]["message"]
+    if not message.get("tool_calls"):
+        message["content"] = f"```json\n{message['content']}\n```"
+    return httpx.Response(200, json=payload)
+
+
 def make_model(api_key=None, *, responder=mock_completion):
     settings = dict(model=MODEL, max_tokens=MAX_TOKENS, temperature=0,
                     timeout=60, max_retries=0)

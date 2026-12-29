@@ -4,6 +4,7 @@ Can an agent recover from a failed filing lookup and save a report backed by the
 
 - **E0** deliberately injects known mistakes. Start here to check the graders.
 - **[E1](E1.md)** lets a model decide when to call tools, retry and finish. Run the offline integration test first. The optional live run uses Mistral Small 4 and may incur charges.
+- **[E1 output formats](E1.md#5-compare-output-formats)** reuses the live smoke pair to compare a prompt change, a JSON Schema and defensive parsing. Check whether an agent can save a correct report while returning an unusable reply.
 
 ## Shared MLflow server
 

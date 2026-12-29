@@ -35,6 +35,28 @@ INSTRUCTIONS = (
     "Return only a JSON object with exactly two string fields, margin (including "
     "the % sign) and source (the filing ID). Use those same fields in save_report."
 )
+NO_MARKDOWN = (
+    " In your final reply, start with { and end with }. Do not use Markdown, "
+    "code fences, backticks or explanatory text."
+)
+# Ask the provider to constrain the reply. Keep the raw text for the same
+# independent parser and rubric used in A, even if the provider ignores this.
+REPORT_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "filing_report",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "margin": {"type": "string", "description": "Whole percent ending in %, minus for losses"},
+                "source": {"type": "string", "description": "Filing ID"},
+            },
+            "required": ["margin", "source"],
+            "additionalProperties": False,
+        },
+    },
+}
 E1_RUBRIC = {
     **RUBRIC,
     "format_ok": "Final reply is a JSON object with exactly margin and source strings.",
@@ -59,14 +81,27 @@ def parse_answer(text):
     return (obj if valid else {"margin": None, "source": None}), valid
 
 
-def run_trial(model, quarter, timeout_once):
+def run_trial(model, quarter, timeout_once, variant="A"):
+    if variant not in ("A", "B", "C"):
+        raise ValueError("Choose A, B or C. D replays A without invoking the agent.")
     tools, audit, files = make_tools(FILINGS, timeout_once=timeout_once)
     bound = model.bind_tools(tools, tool_choice="auto", parallel_tool_calls=False)
     question = TASK.replace("2025-Q2", quarter) + INSTRUCTIONS
+    if variant == "B":
+        question += NO_MARKDOWN
+    schema_requested = False
 
     def decide(state: MessagesState):
-        # E1 has no action plan. Only the model decides which tool to request next.
-        reply = bound.invoke(state["messages"])
+        nonlocal schema_requested
+        # Only a successful save populates files. C replaces the next normal
+        # model turn with a tool-free final turn, without adding another call.
+        if variant == "C" and files:
+            schema_requested = True
+            reply = model.invoke(state["messages"], response_format=REPORT_FORMAT)
+            if reply.tool_calls:
+                raise AgentLimit("Unexpected tool request during finalization")
+        else:
+            reply = bound.invoke(state["messages"])
         if reply.invalid_tool_calls or len(reply.tool_calls) > 1:
             raise AgentLimit("Invalid or parallel tool request")
         turns = 1 + sum(isinstance(m, AIMessage) for m in state["messages"])
@@ -108,6 +143,7 @@ def run_trial(model, quarter, timeout_once):
                 if all(m.usage_metadata for m in replies) else None)
 
     return {
+        "variant": variant, "schema_requested": schema_requested,
         "answer": answer, "raw": raw, "audit": audit, "files": files,
         "scores": scores, "overall": passed(scores), "ms": elapsed,
         "model_calls": len(replies), "tool_calls": sum(len(m.tool_calls) for m in replies),

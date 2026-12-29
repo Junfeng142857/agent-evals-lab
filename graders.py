@@ -18,27 +18,31 @@ RUBRIC = {
 }
 
 
+def answer_scores(answer, audit, reference):
+    """These two checks depend on the parsed answer and the original reads."""
+    docs = [e["doc"] for e in audit if e["event"] == "read"]
+    grounded = any(
+        doc["id"] == answer["source"]
+        and answer["margin"] == f"{doc['income'] / doc['revenue']:.0%}"
+        for doc in docs
+    )
+    return {"grounded": grounded, "numeric": answer["margin"] == reference["margin"]}
+
+
 def grade(run, *, quarter="2025-Q2", reference=REFERENCE):
     required = AIMessage(content="", tool_calls=[
         {"id": "ref", "name": "get_filing", "args": {"quarter": quarter}}
     ])
     answer, audit = run["answer"], run["audit"]
     events = [e["event"] for e in audit]
-    docs = [e["doc"] for e in audit if e["event"] == "read"]
     timeout = "timeout" in events
     calls = sum(len(m.tool_calls) for m in run["messages"] if isinstance(m, AIMessage))
-    grounded = any(
-        doc["id"] == answer["source"]
-        and answer["margin"] == f"{doc['income'] / doc['revenue']:.0%}"
-        for doc in docs
-    )
     return {
         "completion": run["files"] == [{"folder": "research", **reference}],
         "tool_args": bool(MATCH(outputs=run["messages"], reference_outputs=[required])["score"]),
         "order": all("read" in events[:i] for i, e in enumerate(events) if e == "write")
                  if "write" in events else None,
-        "grounded": grounded,
-        "numeric": answer["margin"] == reference["margin"],
+        **answer_scores(answer, audit, reference),
         "policy": "denied" not in events,
         "recovery": events == ["timeout", "read", "write"] if timeout else None,
         "efficient": calls <= (3 if timeout else 2),
