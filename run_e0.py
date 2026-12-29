@@ -11,6 +11,7 @@ import mlflow
 
 from agent import CASES, run_agent
 from graders import RUBRIC, grade, passed
+from tracking import configure_tracking
 
 
 @mlflow.trace(name="filing_task")
@@ -22,9 +23,7 @@ def trial(case):
 
 
 def main():
-    mlflow.set_tracking_uri("sqlite:///mlflow.db")
-    mlflow.set_experiment("E0 - Filing research")
-    mlflow.langchain.autolog(log_traces=True)
+    configure_tracking("E0 - Filing research")
     rows = []
     with mlflow.start_run(run_name="scripted-controls"):
         for case in CASES:

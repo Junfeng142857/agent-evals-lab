@@ -5,23 +5,43 @@ Can an agent recover from a failed filing lookup and save a report backed by the
 - **E0** deliberately injects known mistakes. Start here to check the graders.
 - **[E1](E1.md)** lets a model decide when to call tools, retry and finish. Run the offline integration test first. The optional live run uses Mistral Small 4 and may incur charges.
 
-## E0 · Controlled failures
+## Shared MLflow server
 
-E0 is a repeatable check of the evaluation system. A scripted model makes decisions in a real LangGraph graph. Two local tools read fictional filings and write to a fresh, in-memory folder. AgentEvals checks tool requests. Independent Python checks grade the final answer, evidence, execution and saved state. MLflow records the traces and scores in a local SQLite database.
+Both experiment runners send traces, metrics and CSV artifacts to [MLflow on port 5050](http://127.0.0.1:5050). Keep one server running for both experiments. You can use any checkout for the Python code.
 
-## First run
+**If you already ran E0**, keep your original server running. Confirm that the UI shows your E0 traces. If the server is stopped, restart it from the original directory containing `mlflow.db` using the command below. You can then skip to [E1](E1.md). You do not need to copy the database, start a second server or repeat E0.
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and open a terminal in this folder. The lockfile targets Python 3.12. The first run downloads the Python packages. No GPU, API key, Docker or hosted tracking account is required.
+**For a fresh installation**, install [uv](https://docs.astral.sh/uv/getting-started/installation/). The lockfile targets Python 3.12. In a terminal at the repository root, choose a persistent data directory outside Git. Skip this setup block when restarting from an existing E0 directory.
 
 ```sh
-uv run --frozen python run_e0.py
-uv run --frozen pytest -q
-uv run --frozen mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5050 --workers 1
+uv sync --frozen
+source .venv/bin/activate
+mkdir -p "$HOME/agent-evals-data"
+cd "$HOME/agent-evals-data"
 ```
 
-Open [MLflow](http://127.0.0.1:5050), choose **E0 - Filing research** under Experiments and open **Traces**. Keep the server running while you explore. Use Ctrl+C to stop it. If the port is in use, change the port in the command and URL. Always launch both commands from the same working directory.
+**Start or restart the server** in the directory containing your data. If you are in the original E0 project, activate its environment with `source .venv/bin/activate` first. For a new installation, the block above already activated the environment.
 
-The terminal should show two PASS rows and eight intentional FAIL rows. All ten pytest tests should pass because the test suite checks for exactly those outcomes. Each execution creates a new tracking run. The latest CSV is at `results/e0.csv`. Earlier CSVs remain available as run artifacts. A blank score means the check did not apply.
+```sh
+mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5050 --workers 1
+```
+
+The relative SQLite path belongs to the server's working directory. Preserve the entire data directory, including `mlflow.db`, `mlruns/` and `mlartifacts/` when present. The database alone may not include all artifact files. Stop the server before making a plain filesystem backup. The repository ignores these files, generated `results/` and `.env` files.
+
+The clients default to `http://127.0.0.1:5050`. If your server uses another port, set `MLFLOW_TRACKING_URI` in the runner's shell, for example `export MLFLOW_TRACKING_URI=http://127.0.0.1:5051`. A connection failure stops the experiment without silently creating a database in the checkout.
+
+## E0 · Controlled failures
+
+In a second terminal, run the commands below from the **repository root**. The tests run without a server. The experiment needs the running server. E0 needs no model API key or GPU.
+
+```sh
+uv run --frozen pytest -q
+uv run --frozen python run_e0.py
+```
+
+On the [MLflow dashboard](http://127.0.0.1:5050), choose **E0 - Filing research** under Experiments and open **Traces**. A scripted model makes decisions in a real LangGraph graph. Two local tools read fictional filings and write to a fresh in-memory folder. AgentEvals checks tool requests. Independent Python checks grade the answer, evidence, execution and saved state.
+
+The terminal should show two PASS rows and eight intentional FAIL rows. The E0 tests check for exactly those outcomes. Each execution creates a new tracking run. The latest CSV is at `results/e0.csv`. Earlier CSVs remain available as run artifacts. A blank score means the check did not apply.
 
 ## First five minutes
 

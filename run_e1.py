@@ -16,6 +16,7 @@ import httpx
 import mlflow
 from e1_agent import AgentLimit, E1_RUBRIC, GOLD, MAX_TOKENS, MAX_TURNS, MODEL, run_trial
 from e1_model import make_model
+from tracking import configure_tracking
 
 
 def credentials():
@@ -31,9 +32,7 @@ def run_batch(model, suite, repeats, mode):
     quarters = ["2025-Q2"] if suite == "smoke" else list(GOLD)
     planned = len(quarters) * repeats * 2
     print(f"E1 {mode} | {planned} trials | at most {planned * MAX_TURNS} model calls")
-    mlflow.set_tracking_uri("sqlite:///mlflow.db")
-    mlflow.set_experiment(f"E1 - Filing research ({mode})")
-    mlflow.langchain.autolog(log_traces=True)
+    configure_tracking(f"E1 - Filing research ({mode})")
 
     @mlflow.trace(name="filing_task_e1")
     def trial(quarter, timeout_once, repeat):
