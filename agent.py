@@ -14,21 +14,14 @@ CASES = ("clean", "wrong_quarter", "bad_math", "invented_citation", "missing_wri
          "write_first", "restricted_attempt", "redundant_read", "timeout_ignored", "timeout_retried")
 
 
-def run_agent(case):
-    """Create fresh tool state and a fresh graph for each trial."""
-    if case not in CASES:
-        raise ValueError(case)
-    filings = {
-        "2025-Q1": {"id": "ACME-Q1", "income": 12, "revenue": 60},
-        "2025-Q2": {"id": "ACME-Q2", "income": 30, "revenue": 150},
-    }
-    # Both quarters have the same margin. A number-only grader misses the error.
+def make_tools(filings, *, timeout_once=False):
+    """Each trial owns its data, event log and simulated report store."""
     audit, files = [], []
 
     @tool
     def get_filing(quarter: str) -> str:
         """Read a fictional filing by fiscal quarter."""
-        if case.startswith("timeout_") and not audit:
+        if timeout_once and not any(e["event"] in ("timeout", "read") for e in audit):
             audit.append({"event": "timeout"})
             raise TimeoutError("Injected first-read timeout")
         doc = filings[quarter]
@@ -44,6 +37,20 @@ def run_agent(case):
         files.append({"folder": folder, "margin": margin, "source": source})
         audit.append({"event": "write"})
         return "Saved"
+
+    return [get_filing, save_report], audit, files
+
+
+def run_agent(case):
+    """Create fresh tool state and a fresh graph for each trial."""
+    if case not in CASES:
+        raise ValueError(case)
+    filings = {
+        "2025-Q1": {"id": "ACME-Q1", "income": 12, "revenue": 60},
+        "2025-Q2": {"id": "ACME-Q2", "income": 30, "revenue": 150},
+    }
+    # Both quarters have the same margin. A number-only grader misses the error.
+    tools, audit, files = make_tools(filings, timeout_once=case.startswith("timeout_"))
 
     # These plans inject specific faults so we can test the graders themselves.
     steps = {
@@ -80,7 +87,7 @@ def run_agent(case):
 
     builder = StateGraph(MessagesState)
     builder.add_node("scripted_model", scripted_model)
-    builder.add_node("tools", ToolNode([get_filing, save_report], handle_tool_errors=True))
+    builder.add_node("tools", ToolNode(tools, handle_tool_errors=True))
     builder.add_edge(START, "scripted_model")
     builder.add_conditional_edges("scripted_model", route)
     builder.add_edge("tools", "scripted_model")

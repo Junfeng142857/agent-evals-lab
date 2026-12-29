@@ -1,5 +1,12 @@
 # Agent evaluation lab
 
+Can an agent recover from a failed filing lookup and save a report backed by the right evidence? The lab separates graph execution, task success and evaluator correctness.
+
+- **E0** deliberately injects known mistakes. Start here to check the graders.
+- **[E1](E1.md)** lets a model decide when to call tools, retry and finish. Run the offline integration test first. The optional live run uses Mistral Small 4 and may incur charges.
+
+## E0 · Controlled failures
+
 E0 is a repeatable check of the evaluation system. A scripted model makes decisions in a real LangGraph graph. Two local tools read fictional filings and write to a fresh, in-memory folder. AgentEvals checks tool requests. Independent Python checks grade the final answer, evidence, execution and saved state. MLflow records the traces and scores in a local SQLite database.
 
 ## First run
@@ -40,13 +47,13 @@ The overall flag requires all applicable checks. Numerical correctness passes 9/
 
 ## Next experiments
 
-- **E1** Replace the scripted decision function with a tool-calling model. Keep the tools and scorers. Add varied tasks and isolate state for each trial. Store expectations separately from agent inputs.
+- **[E1](E1.md)** Evaluate model decisions on five synthetic quarters with a clean lookup and an injected first-read timeout for each.
 - **E2** Add retrieval over a frozen corpus and evaluate evidence recall, grounded claims, citations and calculations independently.
 - **E3** Add ambiguous multi-turn requests, permissions, injected tool errors and missing filings. Include both valid actions and requests that must be declined.
 - **E4** Compare one baseline against one change on matched held-out tasks. Evaluate repeated runs, paired recoveries and regressions, tokens, latency and cost per successful task. Use blind human review to calibrate a second-model judge.
 - **E5** Run the agent behind a local endpoint, score sampled traces asynchronously, then convert observed failures into CI test cases. Keep the release set separate from development.
 
-Only E0 is implemented. Use synthetic or public data for this personal experiment. The database, run artifacts, environment files and local results are excluded from Git. Commit the source, lockfile and reviewed summaries. If moving into an existing checkout, merge the ignore rules and keep your current Git metadata.
+Use synthetic or public data for this personal experiment. The database, run artifacts, environment files and local results are excluded from Git. Commit the source, lockfile and reviewed summaries. If moving into an existing checkout, merge the ignore rules and keep your current Git metadata.
 
 [Detailed experiment plan](EXPERIMENTS.md) · [Example CSV from a completed run](example-results/e0.csv)
 

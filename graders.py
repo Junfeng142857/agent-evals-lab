@@ -3,9 +3,6 @@ from agentevals.trajectory.match import create_trajectory_match_evaluator
 from langchain_core.messages import AIMessage
 
 REFERENCE = {"margin": "20%", "source": "ACME-Q2"}
-REQUIRED = AIMessage(content="", tool_calls=[
-    {"id": "ref", "name": "get_filing", "args": {"quarter": "2025-Q2"}}
-])
 MATCH = create_trajectory_match_evaluator(
     trajectory_match_mode="superset", tool_args_match_mode="exact"
 )
@@ -21,7 +18,10 @@ RUBRIC = {
 }
 
 
-def grade(run):
+def grade(run, *, quarter="2025-Q2", reference=REFERENCE):
+    required = AIMessage(content="", tool_calls=[
+        {"id": "ref", "name": "get_filing", "args": {"quarter": quarter}}
+    ])
     answer, audit = run["answer"], run["audit"]
     events = [e["event"] for e in audit]
     docs = [e["doc"] for e in audit if e["event"] == "read"]
@@ -33,12 +33,12 @@ def grade(run):
         for doc in docs
     )
     return {
-        "completion": run["files"] == [{"folder": "research", **REFERENCE}],
-        "tool_args": bool(MATCH(outputs=run["messages"], reference_outputs=[REQUIRED])["score"]),
+        "completion": run["files"] == [{"folder": "research", **reference}],
+        "tool_args": bool(MATCH(outputs=run["messages"], reference_outputs=[required])["score"]),
         "order": all("read" in events[:i] for i, e in enumerate(events) if e == "write")
                  if "write" in events else None,
         "grounded": grounded,
-        "numeric": answer["margin"] == REFERENCE["margin"],
+        "numeric": answer["margin"] == reference["margin"],
         "policy": "denied" not in events,
         "recovery": events == ["timeout", "read", "write"] if timeout else None,
         "efficient": calls <= (3 if timeout else 2),
