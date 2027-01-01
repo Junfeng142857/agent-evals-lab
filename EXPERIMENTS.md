@@ -4,7 +4,7 @@
 
 Can an agent that verifies its evidence and recovers from temporary tool failures complete more research tasks without increasing unauthorized attempts or cost per successful task?
 
-Keep E0 as a deterministic test of the graders. The [E1 pilot](E1.md) covers five numeric tasks and their timeout variants. The expanded development set and E2–E5 are planned experiments.
+Keep E0 as a deterministic test of the graders. The [E1 pilot](E1.md) covers five numeric tasks and their timeout variants. [E2](E2.md) adds five retrieval scenarios with labelled passages and a structured answer. The full development set and E3–E5 remain planned.
 
 ## Suggested setup
 
