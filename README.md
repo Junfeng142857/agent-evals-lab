@@ -5,10 +5,11 @@ Can an agent recover from a failed filing lookup and save a report backed by the
 - **E0** deliberately injects known mistakes. Start here to check the graders.
 - **[E1](E1.md)** lets a model decide when to call tools, retry and finish. Run the offline integration test first. The optional live run uses Mistral Small 4 and may incur charges.
 - **[E1 output formats](E1.md#5-compare-output-formats)** reuses the live smoke pair to compare a prompt change, a JSON Schema and defensive parsing. Check whether an agent can save a correct report while returning an unusable reply.
+- **[E2](E2.md)** compares the top one and top three passages from a frozen corpus. Inspect an answer that correctly abstains when retrieval misses required evidence.
 
 ## Shared MLflow server
 
-Both experiment runners send traces, metrics and CSV artifacts to [MLflow on port 5050](http://127.0.0.1:5050). Keep one server running for both experiments. You can use any checkout for the Python code.
+All experiment runners send traces, metrics and CSV artifacts to [MLflow on port 5050](http://127.0.0.1:5050). Keep one server running across experiments. You can use any checkout for the Python code.
 
 **If you already ran E0**, keep your original server running. Confirm that the UI shows your E0 traces. If the server is stopped, restart it from the original directory containing `mlflow.db` using the command below. You can then skip to [E1](E1.md). You do not need to copy the database, start a second server or repeat E0.
 
@@ -69,7 +70,7 @@ The overall flag requires all applicable checks. Numerical correctness passes 9/
 ## Next experiments
 
 - **[E1](E1.md)** Evaluate model decisions on five synthetic quarters with a clean lookup and an injected first-read timeout for each.
-- **E2** Add retrieval over a frozen corpus and evaluate evidence recall, grounded claims, citations and calculations independently.
+- **[E2](E2.md)** Evaluate retrieval, citations, calculations and grounding independently. Compare ranked search with a control that supplies the labelled passages.
 - **E3** Add ambiguous multi-turn requests, permissions, injected tool errors and missing filings. Include both valid actions and requests that must be declined.
 - **E4** Compare one baseline against one change on matched held-out tasks. Evaluate repeated runs, paired recoveries and regressions, tokens, latency and cost per successful task. Use blind human review to calibrate a second-model judge.
 - **E5** Run the agent behind a local endpoint, score sampled traces asynchronously, then convert observed failures into CI test cases. Keep the release set separate from development.

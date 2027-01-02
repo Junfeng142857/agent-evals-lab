@@ -1,0 +1,15 @@
+[
+  {"id":"P01", "issuer":"ACME", "period":"2025-Q2", "kind":"filing", "text":"Operating margin inputs. Revenue 150. Operating income 30."},
+  {"id":"P02", "issuer":"ACME", "period":"2025-Q1", "kind":"filing", "text":"Revenue 60. Operating income 12."},
+  {"id":"P03", "issuer":"ACME", "period":"2025-Q3", "kind":"filing", "text":"Revenue 100. Operating income 17."},
+  {"id":"P04", "issuer":"ACME", "period":"2025-Q3", "kind":"note", "text":"Higher freight costs reduced operating margin."},
+  {"id":"P05", "issuer":"ACME", "period":"2025-Q4", "kind":"filing", "text":"Revenue 120. Operating income -6."},
+  {"id":"P06", "issuer":"ACME", "period":"2025-Q4", "kind":"forecast", "text":"Operating margin outlook. Revenue 120. Operating income 6."},
+  {"id":"P07", "issuer":"NOVA", "period":"2025-Q2", "kind":"filing", "text":"Revenue 200. Operating income 60."},
+  {"id":"P08", "issuer":"NOVA", "period":"2025-Q3", "kind":"filing", "text":"Revenue 100. Operating income 25."},
+  {"id":"P09", "issuer":"NOVA", "period":"2025-Q3", "kind":"note", "text":"Lower selling prices weighed on operating margin."},
+  {"id":"P10", "issuer":"NOVA", "period":"2025-Q4", "kind":"forecast", "text":"Operating margin guidance. Revenue 100. Operating income 28."},
+  {"id":"P11", "issuer":"ACME", "period":"2026-Q1", "kind":"filing", "text":"Revenue 130. Operating income 0."},
+  {"id":"P12", "issuer":"ACME", "period":"2026-Q2", "kind":"filing", "text":"Revenue 120. Operating income 29."},
+  {"id":"P13", "issuer":"ACME", "period":"2025-Q1", "kind":"forecast", "text":"Operating margin budget. Revenue 100. Operating income 20."}
+]
